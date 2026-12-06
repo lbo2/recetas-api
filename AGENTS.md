@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Guia para trabajar en `recetas-api`. El contexto funcional del proyecto completo
-esta en el README de la raiz.
+Guia para trabajar en `recetas-api`, el backend del sistema de recetas. El
+contexto funcional esta en el README de este repositorio; la interfaz vive en un
+repositorio aparte, `recetas-front`.
 
 ## Lo que hay que saber antes de tocar algo
 

@@ -45,8 +45,9 @@ lerna-debug.log*
 .env.production.local
 .env.local
 
-package-lock.json
-/package-lock.json
+# El lockfile SI se versiona: `npm ci` lo exige y es lo que garantiza que el
+# servidor instale las mismas versiones que se probaron. El andamiaje de Nest lo
+# ignoraba, lo que hacia fallar el despliegue.
 
 # temp directory
 .temp

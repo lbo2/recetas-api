@@ -1,0 +1,47 @@
+# Entorno de desarrollo de recetas-api: MongoDB y una UI web para inspeccionar
+# la base. Se levanta desde esta carpeta.
+#
+#   docker compose up -d
+#   docker compose logs -f mongo
+#   docker compose down            (conserva los datos)
+#   docker compose down -v         (borra los datos)
+#
+# MongoDB queda como instancia standalone: el sistema no usa transacciones
+# multi-documento, las operaciones de generacion de tareas y de sincronizacion
+# son idempotentes y se pueden reintentar sin dejar datos inconsistentes.
+
+services:
+  mongo:
+    image: mongo:8
+    container_name: recetas-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    environment:
+      MONGO_INITDB_DATABASE: recetas
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: recetas-mongo-express
+    restart: unless-stopped
+    ports:
+      - '8081:8081'
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/recetas
+      ME_CONFIG_BASICAUTH: 'false'
+      ME_CONFIG_SITE_BASEURL: /
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+    name: recetas-mongo-data

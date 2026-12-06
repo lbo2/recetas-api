@@ -9,7 +9,7 @@ import { AppModule } from '../src/app.module.js';
  * conexion a MongoDB y el prefijo global.
  *
  * Corre contra la base aislada que fija `test/setup-e2e.ts`, no contra la real.
- * Requiere MongoDB levantado (`docker compose up -d` en la raiz).
+ * Requiere MongoDB levantado (`docker compose up -d` en esta carpeta).
  */
 describe('Health (e2e)', () => {
   let app: INestApplication<App>;
