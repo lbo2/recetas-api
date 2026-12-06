@@ -3,6 +3,10 @@
 /node_modules
 /build
 
+# Cache incremental de TypeScript. Cambia en cada compilacion, de modo que
+# versionarlo ensucia todos los diffs sin aportar nada: se regenera solo.
+*.tsbuildinfo
+
 # Logs
 logs
 *.log

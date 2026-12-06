@@ -452,6 +452,30 @@ estado *Testing*, Google caduca el refresh token a los siete dias y hay que
 reconectar cada semana. Para uso personal con permisos de calendario, publicar
 no requiere pasar el proceso de verificacion.
 
+### `FRONTEND_URL` tiene que estar bien antes de conectar la cuenta
+
+Terminado el flujo, la API devuelve al navegador a
+`FRONTEND_URL/configuracion?google=connected`. Si la variable no es una URL
+absoluta con esquema, esa vuelta falla y el usuario ve un error del servidor en
+la pantalla justo despues de haber autorizado la aplicacion. Desde esta version
+el arranque rechaza el valor, de modo que el problema aparece aqui y no ahi:
+
+```bash
+grep '^FRONTEND_URL=' api/.env     # https://recetas.TU_DOMINIO, con https://
+```
+
+Si la pantalla muestra un error al volver de Google, el motivo esta en el log,
+nunca en el navegador:
+
+```bash
+pm2 logs recetas-api --lines 100 --nostream | grep -i google
+```
+
+`Fallo la conexion con Google: <motivo>` da la causa real. Los dos motivos
+habituales: `OAUTH_STATE_INVALID`, si pm2 corre con mas de una instancia (el
+`state` vive en memoria del proceso; ver el paso 6), e `invalid_grant`, si
+`GOOGLE_REDIRECT_URI` no coincide caracter por caracter con la consola.
+
 ---
 
 ## 10. Datos iniciales y entorno de desarrollo

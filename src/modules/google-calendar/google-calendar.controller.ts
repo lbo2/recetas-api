@@ -83,11 +83,8 @@ export class GoogleCalendarController {
     @Query('state') state?: string,
     @Query('error') error?: string,
   ): Promise<void> {
-    const redirect = (params: Record<string, string>): void => {
-      const url = new URL('/configuracion', this.config.frontendUrl);
-      for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-      response.redirect(url.toString());
-    };
+    const redirect = (params: Record<string, string>): void =>
+      this.returnToSettings(response, params);
 
     if (error) {
       this.logger.warn(`El usuario no autorizo la conexion con Google: ${error}`);
@@ -188,5 +185,43 @@ export class GoogleCalendarController {
     await this.sync.discardPendingDeletions();
 
     return this.googleCalendar.getStatus();
+  }
+
+  /**
+   * Devuelve al usuario a la pantalla de configuracion con el resultado.
+   *
+   * No puede lanzar. Es lo ultimo que ocurre en el callback, incluido el camino
+   * de error, de modo que una excepcion aqui se convierte en un 500 en el
+   * navegador del usuario y entierra la causa real: fue exactamente lo que paso
+   * con un `FRONTEND_URL` sin esquema, que `new URL()` rechaza. El arranque ya
+   * valida la variable; esto es la red de seguridad, y nombra el problema en
+   * lugar de esconderlo.
+   */
+  private returnToSettings(response: Response, params: Record<string, string>): void {
+    const query = new URLSearchParams(params).toString();
+
+    try {
+      const url = new URL('/configuracion', this.config.frontendUrl);
+      url.search = query;
+      response.redirect(url.toString());
+    } catch {
+      this.logger.error(
+        `FRONTEND_URL no es una URL absoluta valida ("${this.config.frontendUrl}"): no se ` +
+          'puede devolver al usuario a la interfaz. Corrigela en el .env del servidor; tiene ' +
+          'que incluir el esquema, por ejemplo https://recetas.midominio.cl',
+      );
+
+      response
+        .status(HttpStatus.OK)
+        .type('text/plain; charset=utf-8')
+        .send(
+          params.google === 'connected'
+            ? 'La cuenta de Google quedo conectada correctamente, pero el servidor no pudo ' +
+                'devolverte a la aplicacion porque FRONTEND_URL esta mal configurada. Abre la ' +
+                'pantalla de configuracion a mano: la conexion ya esta hecha.'
+            : 'No se pudo completar la conexion con Google. Ademas, FRONTEND_URL esta mal ' +
+                'configurada, por lo que el servidor no puede devolverte a la aplicacion.',
+        );
+    }
   }
 }

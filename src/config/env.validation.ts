@@ -5,6 +5,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUrl,
   Max,
   Min,
   MinLength,
@@ -112,7 +113,17 @@ export class EnvironmentVariables {
   @IsOptional()
   SWAGGER_ENABLED: boolean = true;
 
-  @IsString()
+  /**
+   * Base de los enlaces que la API construye hacia la interfaz: el retorno del
+   * flujo OAuth de Google y el enlace a la receta de cada evento del
+   * calendario.
+   *
+   * Tiene que ser absoluta y traer el esquema. `new URL()` rechaza
+   * `recetas.midominio.cl`, y un valor asi hacia fallar el callback de Google
+   * con un 500 justo despues de que el usuario autorizaba la aplicacion. Se
+   * valida al arrancar para que el error aparezca en el despliegue y no ahi.
+   */
+  @IsUrl({ require_protocol: true, require_tld: false })
   @IsOptional()
   FRONTEND_URL: string = 'http://localhost:4200';
 
