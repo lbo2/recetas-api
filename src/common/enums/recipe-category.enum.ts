@@ -4,6 +4,7 @@ export enum RecipeCategory {
   Legumes = 'legumes',
   Pasta = 'pasta',
   Salads = 'salads',
+  Sides = 'sides',
   Soups = 'soups',
   Stews = 'stews',
   Vegetarian = 'vegetarian',
