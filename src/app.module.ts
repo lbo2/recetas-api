@@ -15,6 +15,7 @@ import { MealAssignmentsModule } from './modules/meal-assignments/meal-assignmen
 import { MealPlansModule } from './modules/meal-plans/meal-plans.module.js';
 import { PreparationTasksModule } from './modules/preparation-tasks/preparation-tasks.module.js';
 import { RecipesModule } from './modules/recipes/recipes.module.js';
+import { ConfigModule } from '@nestjs/config';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { RecipesModule } from './modules/recipes/recipes.module.js';
     GoogleCalendarModule,
     ConfigurationModule,
     DashboardModule,
+    ConfigModule.forRoot({ isGlobal: true }),
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
 })

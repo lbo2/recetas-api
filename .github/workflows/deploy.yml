@@ -1,0 +1,103 @@
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Crear .env
+        env:
+          PORT: ${{ vars.PORT }}
+          NODE_ENV: ${{ vars.NODE_ENV }}
+          API_PREFIX: ${{ vars.API_PREFIX }}
+          LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          APP_TIMEZONE: ${{ vars.APP_TIMEZONE }}
+          DEFAULT_MEAL_DURATION_MINUTES: ${{ vars.DEFAULT_MEAL_DURATION_MINUTES }}
+          DEFAULT_TASK_DURATION_MINUTES: ${{ vars.DEFAULT_TASK_DURATION_MINUTES }}
+          DEFAULT_BREAKFAST_TIME: ${{ vars.DEFAULT_BREAKFAST_TIME }}
+          DEFAULT_LUNCH_TIME: ${{ vars.DEFAULT_LUNCH_TIME }}
+          DEFAULT_DINNER_TIME: ${{ vars.DEFAULT_DINNER_TIME }}
+          SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REDIRECT_URI: ${{ vars.GOOGLE_REDIRECT_URI }}
+          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+          GOOGLE_SYNC_AUTO: ${{ vars.GOOGLE_SYNC_AUTO }}
+          TARGET_MONGODB_URI: ${{ secrets.TARGET_MONGODB_URI }}
+        run: |
+          umask 077
+          cat > .env <<EOF
+          PORT='${PORT}'
+          NODE_ENV='${NODE_ENV}'
+          API_PREFIX='${API_PREFIX}'
+          LOG_LEVEL='${LOG_LEVEL}'
+          CORS_ORIGINS='${CORS_ORIGINS}'
+          FRONTEND_URL='${FRONTEND_URL}'
+          MONGODB_URI='${MONGODB_URI}'
+          APP_TIMEZONE='${APP_TIMEZONE}'
+          DEFAULT_MEAL_DURATION_MINUTES='${DEFAULT_MEAL_DURATION_MINUTES}'
+          DEFAULT_TASK_DURATION_MINUTES='${DEFAULT_TASK_DURATION_MINUTES}'
+          DEFAULT_BREAKFAST_TIME='${DEFAULT_BREAKFAST_TIME}'
+          DEFAULT_LUNCH_TIME='${DEFAULT_LUNCH_TIME}'
+          DEFAULT_DINNER_TIME='${DEFAULT_DINNER_TIME}'
+          SWAGGER_ENABLED='${SWAGGER_ENABLED}'
+          GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}'
+          GOOGLE_CLIENT_SECRET='${GOOGLE_CLIENT_SECRET}'
+          GOOGLE_REDIRECT_URI='${GOOGLE_REDIRECT_URI}'
+          TOKEN_ENCRYPTION_KEY='${TOKEN_ENCRYPTION_KEY}'
+          GOOGLE_SYNC_AUTO='${GOOGLE_SYNC_AUTO}'
+          TARGET_MONGODB_URI='${TARGET_MONGODB_URI}'
+          EOF
+
+      - name: Configurar SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copiar archivos y reiniciar
+        env:
+          TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          rsync -az --delete \
+            dist package.json package-lock.json ecosystem.config.cjs .nvmrc .env \
+            "$TARGET:/home/jose/desarrollos/recetas-api/"
+
+          ssh "$TARGET" '
+            . ~/.nvm/nvm.sh --no-use &&
+            cd /home/jose/desarrollos/recetas-api &&
+            nvm install &&
+            export NODE_BIN="$(command -v node)" &&
+            npm ci --omit=dev &&
+            { /usr/bin/node /usr/bin/pm2 delete recetas-api || true; } &&
+            /usr/bin/node /usr/bin/pm2 start ecosystem.config.cjs &&
+            /usr/bin/node /usr/bin/pm2 save
+          '
